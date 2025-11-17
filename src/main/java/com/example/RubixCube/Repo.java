@@ -1,4 +1,4 @@
 package com.example.RubixCube;
 
-public class Service {
+public interface Repo {
 }
