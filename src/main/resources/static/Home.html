@@ -3,142 +3,316 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quantum Cube Solver | AI-Powered Rubik's Cube Solution</title>
-    <!-- Bootstrap 5 CSS -->
+    <title>Quantum Cube Solver | AI-Powered Solution Engine</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    <!-- Animate.css -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
         :root {
-            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            --dark-bg: #0f0f1a;
-            --card-bg: rgba(255, 255, 255, 0.05);
-            --glass-bg: rgba(255, 255, 255, 0.1);
-            --neon-glow: 0 0 20px rgba(102, 126, 234, 0.5);
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #0f172a;
+            --dark-lighter: #1e293b;
+            --dark-card: #1a1f2e;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.6);
+            --glow: 0 0 20px rgba(99, 102, 241, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
         body {
-            background: var(--dark-bg);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #fff;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--dark);
+            color: var(--text-primary);
             overflow-x: hidden;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .gradient-bg {
-            background: var(--primary-gradient);
+        /* Background */
+        .bg-gradient {
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: -2;
-            opacity: 0.1;
-        }
-
-        .noise-bg {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.1'/%3E%3C/svg%3E");
+            inset: 0;
+            background:
+                radial-gradient(circle at 20% 30%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.08) 0%, transparent 50%),
+                linear-gradient(180deg, var(--dark) 0%, #0a0e1a 100%);
             z-index: -1;
         }
 
-        .glass-card {
-            background: var(--glass-bg);
-            backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 20px;
-            box-shadow: var(--neon-glow);
-            transition: all 0.3s ease;
+        .mesh-gradient {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 102, 241, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
         }
 
-        .glass-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        /* Container */
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
         }
 
-        .neon-text {
-            background: linear-gradient(45deg, #fff, #667eea, #764ba2);
+        /* Header */
+        .app-header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem 0;
+        }
+
+        .app-title {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-light) 0%, var(--secondary) 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
         }
 
-        .btn-neon {
-            background: var(--primary-gradient);
-            border: none;
-            color: white;
-            padding: 12px 30px;
-            border-radius: 50px;
+        .app-subtitle {
+            font-size: 1.125rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        /* Cards */
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            height: 100%;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+
+        .card-header-custom {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .card-header-custom h3 {
+            font-size: 1.25rem;
             font-weight: 600;
-            transition: all 0.3s ease;
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 10px var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Tabs */
+        .custom-tabs {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--glass-border);
+            margin-bottom: 2rem;
+        }
+
+        .custom-tab {
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.9375rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 8px 8px 0 0;
+            position: relative;
+        }
+
+        .custom-tab:hover {
+            color: var(--text-primary);
+            background: var(--glass);
+        }
+
+        .custom-tab.active {
+            color: var(--primary-light);
+            background: var(--glass);
+        }
+
+        .custom-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+
+        .tab-pane {
+            display: none;
+        }
+
+        .tab-pane.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Input Fields */
+        .input-wrapper {
+            margin-bottom: 1.5rem;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 0.9375rem;
+            font-family: 'Inter', monospace;
+            transition: all 0.2s;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(15, 23, 42, 0.8);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .input-hint {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Buttons */
+        .btn-custom {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9375rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--glass);
+            color: var(--text-primary);
+            border: 1px solid var(--glass-border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: var(--primary);
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        /* Cube Container */
+        .cube-wrapper {
+            background: #000;
+            border-radius: 16px;
+            padding: 3rem 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            border: 1px solid rgba(99, 102, 241, 0.1);
             position: relative;
             overflow: hidden;
         }
 
-        .btn-neon::before {
+        .cube-wrapper::before {
             content: '';
             position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-            transition: 0.5s;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(99, 102, 241, 0.05) 0%, transparent 70%);
         }
 
-        .btn-neon:hover::before {
-            left: 100%;
-        }
-
-        .btn-neon:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
-        }
-
-        .btn-secondary-neon {
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            color: white;
-        }
-
-        .btn-secondary-neon:hover {
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-        }
-
-        .cube-input {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 15px;
-            color: white;
-            padding: 15px 20px;
-            font-size: 16px;
-            transition: all 0.3s ease;
-        }
-
-        .cube-input:focus {
-            background: rgba(255, 255, 255, 0.1);
-            border-color: #667eea;
-            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
-            color: white;
-        }
-
-        .cube-input::placeholder {
-            color: rgba(255, 255, 255, 0.5);
-        }
-
-        /* 3D Cube Styles */
         .cube-container {
-            perspective: 1000px;
-            margin: 0 auto;
+            perspective: 1200px;
             width: 280px;
             height: 280px;
+            position: relative;
+            z-index: 1;
         }
 
         .cube {
@@ -147,35 +321,34 @@
             position: relative;
             transform-style: preserve-3d;
             transform: rotateX(-25deg) rotateY(-25deg);
-            transition: transform 0.5s ease;
+            transition: transform 0.1s ease-out;
         }
 
         .face {
             position: absolute;
             width: 180px;
             height: 180px;
-            background: rgba(255, 255, 255, 0.9);
-            border: 2px solid #333;
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             grid-template-rows: repeat(3, 1fr);
-            gap: 2px;
-            padding: 4px;
-            border-radius: 8px;
+            gap: 3px;
+            padding: 3px;
+            background: #0a0a0a;
+            border-radius: 4px;
         }
 
         .sticker {
-            border-radius: 6px;
-            border: 1px solid rgba(0, 0, 0, 0.2);
-            transition: all 0.3s ease;
+            border-radius: 3px;
+            transition: transform 0.2s;
+            box-shadow:
+                inset 2px 2px 4px rgba(255, 255, 255, 0.3),
+                inset -2px -2px 4px rgba(0, 0, 0, 0.3);
         }
 
         .sticker:hover {
-            transform: scale(1.1);
-            z-index: 10;
+            transform: scale(1.05);
         }
 
-        /* Face positions */
         .front  { transform: rotateY(0deg) translateZ(90px); }
         .back   { transform: rotateY(180deg) translateZ(90px); }
         .right  { transform: rotateY(90deg) translateZ(90px); }
@@ -183,252 +356,934 @@
         .top    { transform: rotateX(90deg) translateZ(90px); }
         .bottom { transform: rotateX(-90deg) translateZ(90px); }
 
-        /* Color classes */
-        .U { background: #FFFFFF; box-shadow: inset 0 0 10px rgba(0,0,0,0.1); } /* White */
-        .D { background: #FFEB3B; box-shadow: inset 0 0 10px rgba(0,0,0,0.2); } /* Yellow */
-        .F { background: #4CAF50; box-shadow: inset 0 0 10px rgba(0,0,0,0.2); } /* Green */
-        .B { background: #2196F3; box-shadow: inset 0 0 10px rgba(0,0,0,0.2); } /* Blue */
-        .L { background: #FF9800; box-shadow: inset 0 0 10px rgba(0,0,0,0.2); } /* Orange */
-        .R { background: #F44336; box-shadow: inset 0 0 10px rgba(0,0,0,0.2); } /* Red */
+        .U { background: #ffffff; }
+        .D { background: #ffd500; }
+        .F { background: #00d800; }
+        .B { background: #0051ba; }
+        .L { background: #ff5800; }
+        .R { background: #c41e3a; }
 
-        .pulse {
-            animation: pulse 2s infinite;
+        .cube-hint {
+            margin-top: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-            100% { transform: scale(1); }
+        /* Upload Area */
+        .upload-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
         }
 
-        .floating {
-            animation: floating 3s ease-in-out infinite;
+        .upload-box {
+            aspect-ratio: 1;
+            background: rgba(15, 23, 42, 0.6);
+            border: 2px dashed var(--glass-border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
         }
 
-        @keyframes floating {
-            0% { transform: translateY(0px); }
-            50% { transform: translateY(-10px); }
-            100% { transform: translateY(0px); }
+        .upload-box:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
         }
 
-        .solution-box {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 15px;
-            padding: 20px;
-            margin-top: 20px;
-            transition: all 0.3s ease;
+        .upload-box.has-image {
+            border-style: solid;
+            border-color: var(--primary);
         }
 
-        .solution-box:hover {
-            background: rgba(255, 255, 255, 0.08);
-            border-color: rgba(102, 126, 234, 0.5);
+        .upload-icon {
+            font-size: 2rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
         }
 
-        .status-indicator {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            display: inline-block;
-            margin-right: 10px;
+        .upload-label {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            font-weight: 500;
         }
 
-        .status-ready { background: #4CAF50; box-shadow: 0 0 10px #4CAF50; }
-        .status-processing { background: #FFC107; box-shadow: 0 0 10px #FFC107; }
-        .status-error { background: #F44336; box-shadow: 0 0 10px #F44336; }
-
-        .particles {
-            position: fixed;
-            top: 0;
-            left: 0;
+        .upload-preview {
             width: 100%;
             height: 100%;
-            pointer-events: none;
-            z-index: -1;
+            object-fit: cover;
+            display: none;
         }
 
-        .particle {
-            position: absolute;
-            width: 2px;
-            height: 2px;
-            background: #667eea;
+        .upload-box.has-image .upload-preview {
+            display: block;
+        }
+
+        .upload-box.has-image .upload-icon,
+        .upload-box.has-image .upload-label {
+            display: none;
+        }
+
+        /* Solution Section */
+        .solution-container {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .solution-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .solution-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .move-badge {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 0.375rem 0.875rem;
+            border-radius: 20px;
+            font-size: 0.8125rem;
+            font-weight: 600;
+        }
+
+        .solution-steps {
+            background: #000;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 8px;
+            padding: 1.25rem;
+            font-family: 'Courier New', monospace;
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--primary-light);
+            letter-spacing: 0.05em;
+            word-break: break-all;
+        }
+
+        /* Loading Spinner */
+        .loading-container {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid rgba(99, 102, 241, 0.2);
+            border-top-color: var(--primary);
             border-radius: 50%;
-            animation: float 6s infinite linear;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
         }
 
-        @keyframes float {
-            0% { transform: translateY(100vh) translateX(0); opacity: 0; }
-            10% { opacity: 1; }
-            90% { opacity: 1; }
-            100% { transform: translateY(-100px) translateX(100px); opacity: 0; }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
         }
+
+        .loading-text {
+            color: var(--text-secondary);
+            font-size: 0.9375rem;
+        }
+
+        /* Alert */
+        .alert-custom {
+            padding: 1rem 1.25rem;
+            border-radius: 10px;
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.9375rem;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #6ee7b7;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        .alert-info {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #a5b4fc;
+        }
+
+        /* Cropper Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(4px);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--dark-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            max-width: 90vw;
+            max-height: 90vh;
+            width: 600px;
+            padding: 2rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .cropper-container-custom {
+            width: 100%;
+            height: 400px;
+            margin-bottom: 1.5rem;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .cropper-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .zoom-control {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex: 1;
+        }
+
+        .zoom-slider {
+            flex: 1;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--glass-border);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .zoom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+        }
+
+        /* Footer */
+        .app-footer {
+            text-align: center;
+            margin-top: 4rem;
+            padding: 2rem 0;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .app-container {
+                padding: 1rem;
+            }
+
+            .glass-card {
+                padding: 1.5rem;
+            }
+
+            .cube-container {
+                width: 220px;
+                height: 220px;
+            }
+
+            .face {
+                width: 140px;
+                height: 140px;
+            }
+
+            .front, .back, .right, .left { transform: rotateY(calc(var(--rotation, 0) * 90deg)) translateZ(70px); }
+            .top { transform: rotateX(90deg) translateZ(70px); }
+            .bottom { transform: rotateX(-90deg) translateZ(70px); }
+
+            .face-comparison {
+                grid-template-columns: 1fr !important;
+            }
+
+            .face-image-container, .color-grid-container {
+                width: 100% !important;
+            }
+        }
+
+        /* Utility Classes */
+        .hidden { display: none; }
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .mt-3 { margin-top: 1.5rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .gap-2 { gap: 1rem; }
+        .d-flex { display: flex; }
+        .align-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+
+        /* Color Grid for Editing */
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .color-cell {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            border: 2px solid transparent;
+        }
+
+        .color-cell:hover {
+            transform: scale(1.05);
+            border-color: var(--text-primary);
+        }
+
+        .color-cell.selected {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+        }
+
+        .color-picker-panel {
+            background: var(--dark-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .color-picker-options {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .color-option {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+            border-color: var(--text-primary);
+        }
+
+        .face-preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .face-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .detection-results {
+            margin-top: 2rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .detection-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .detection-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .face-container {
+            margin-bottom: 2rem;
+        }
+
+        .face-name {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        /* Color classes for stickers */
+        .color-U { background: #ffffff; color: #333; }
+        .color-D { background: #ffd500; color: #333; }
+        .color-F { background: #00d800; color: #333; }
+        .color-B { background: #0051ba; color: white; }
+        .color-L { background: #ff5800; color: white; }
+        .color-R { background: #c41e3a; color: white; }
+
+        /* Face Comparison Layout */
+        .face-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+            align-items: start;
+        }
+
+        .face-image-container {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .color-grid-container {
+            width: 100%;
+            background: rgba(15, 23,42, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .comparison-face-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            text-align: center;
+            padding: 0.5rem 1rem;
+            background: var(--glass);
+            border-radius: 8px;
+            width: 100%;
+        }
+
+        .face-preview-large {
+            width: 100%;
+            max-width: 250px;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 2px solid var(--glass-border);
+        }
+
+        .face-status {
+            margin-top: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .comparison-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .face-instructions {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .face-instructions i {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .face-color-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            justify-content: center;
+        }
+
+        .color-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .color-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot-U { background: #ffffff; }
+        .legend-dot-D { background: #ffd500; }
+        .legend-dot-F { background: #00d800; }
+        .legend-dot-B { background: #0051ba; }
+        .legend-dot-L { background: #ff5800; }
+        .legend-dot-R { background: #c41e3a; }
     </style>
 </head>
 <body>
-<!-- Background Elements -->
-<div class="gradient-bg"></div>
-<div class="noise-bg"></div>
-<div class="particles" id="particles"></div>
+<div class="bg-gradient"></div>
+<div class="mesh-gradient"></div>
 
-<div class="container py-5">
-    <!-- Header -->
-    <div class="row mb-5">
-        <div class="col-12 text-center">
-            <h1 class="display-3 fw-bold neon-text mb-3 animate__animated animate__fadeInDown">
-                <i class="bi bi-cube"></i> Quantum Cube Solver
-            </h1>
-            <p class="lead text-light opacity-75 animate__animated animate__fadeInUp">
-               Rubik's Cube Solution Generator
-            </p>
+<!-- Cropper Modal -->
+<div class="modal-overlay" id="cropperModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="bi bi-crop me-2"></i>Crop Image</h3>
+        </div>
+        <div class="cropper-container-custom">
+            <img id="cropperImage" src="">
+        </div>
+        <div class="cropper-controls">
+            <div class="zoom-control">
+                <i class="bi bi-zoom-out" style="color: var(--text-secondary);"></i>
+                <input type="range" class="zoom-slider" id="zoomSlider" min="0.1" max="3" step="0.1" value="1">
+                <i class="bi bi-zoom-in" style="color: var(--text-secondary);"></i>
+            </div>
+            <button class="btn-custom btn-secondary" id="cancelCrop">Cancel</button>
+            <button class="btn-custom btn-primary" id="applyCrop">Apply</button>
         </div>
     </div>
+</div>
 
-    <div class="row g-4">
-        <!-- Input Section -->
-        <div class="col-lg-6">
-            <div class="glass-card p-4 h-100 animate__animated animate__fadeInLeft">
-                <div class="d-flex align-items-center mb-4">
-                    <span class="status-indicator status-ready"></span>
-                    <h4 class="mb-0"><i class="bi bi-input-cursor-text me-2"></i>Cube Configuration</h4>
+<!-- Color Picker Modal -->
+<div class="modal-overlay" id="colorPickerModal">
+    <div class="modal-content" style="max-width: 500px;">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="bi bi-palette me-2"></i>Select Color</h3>
+            <button class="btn-custom btn-secondary btn-sm" onclick="closeColorPicker()">×</button>
+        </div>
+        <div class="color-picker-panel">
+            <div class="mb-3">
+                <label class="input-label">Select sticker color:</label>
+                <div class="color-picker-options">
+                    <div class="color-option color-U" onclick="selectColor('U')">U</div>
+                    <div class="color-option color-D" onclick="selectColor('D')">D</div>
+                    <div class="color-option color-F" onclick="selectColor('F')">F</div>
+                    <div class="color-option color-B" onclick="selectColor('B')">B</div>
+                    <div class="color-option color-L" onclick="selectColor('L')">L</div>
+                    <div class="color-option color-R" onclick="selectColor('R')">R</div>
                 </div>
+            </div>
+            <div class="d-flex gap-2 justify-between">
+                <button class="btn-custom btn-secondary" onclick="closeColorPicker()">Cancel</button>
+                <button class="btn-custom btn-primary" onclick="applyColor()">Apply</button>
+            </div>
+        </div>
+    </div>
+</div>
 
-                <div class="mb-4">
-                    <label class="form-label text-light mb-3">Enter Cube State (54 characters)</label>
+<div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+        <h1 class="app-title"><i class="bi bi-box"></i> Quantum Cube Solver</h1>
+        <p class="app-subtitle">Professional AI-Powered Rubik's Cube Solution Engine</p>
+    </header>
+
+    <!-- Main Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 2rem; margin-bottom: 2rem;">
+        <!-- Input Card -->
+        <div class="glass-card">
+            <div class="card-header-custom">
+                <div class="status-dot"></div>
+                <h3>Configuration</h3>
+            </div>
+
+            <!-- Tabs -->
+            <div class="custom-tabs">
+                <button class="custom-tab active" data-tab="manual">
+                    <i class="bi bi-keyboard me-1"></i> Manual Input
+                </button>
+                <button class="custom-tab" data-tab="upload">
+                    <i class="bi bi-camera me-1"></i> Image Upload
+                </button>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="tab-pane active" id="manual">
+                <div class="input-wrapper">
+                    <label class="input-label">Cube State String (Kociemba Format)</label>
                     <input
                             type="text"
                             id="cubeString"
-                            class="form-control cube-input"
-                            placeholder="DUUBULDBFRBFRRULLLBRDFFFBLURDBFDFDRFRULBLUFDURRBLBDUDL"
+                            class="input-field"
+                            placeholder="Enter 54-character cube string"
                             maxlength="54"
                     >
-                    <div class="form-text text-light opacity-50 mt-2">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Format: U (White), D (Yellow), F (Green), B (Blue), L (Orange), R (Red)
+                    <div class="input-hint">
+                        <i class="bi bi-info-circle"></i>
+                        <span>Kociemba order: U=White, R=Red, F=Green, D=Yellow, L=Orange, B=Blue</span>
+                    </div>
+                    <div class="input-hint">
+                        <i class="bi bi-lightbulb"></i>
+                        <span>Face order in string: U(0-8), R(9-17), F(18-26), D(27-35), L(36-44), B(45-53)</span>
                     </div>
                 </div>
 
-                <div class="row g-2 mb-4">
-                    <div class="col-6">
-                        <button class="btn btn-neon w-100" onclick="updateCube()">
-                            <i class="bi bi-arrow-clockwise me-2"></i>Update Cube
-                        </button>
-                    </div>
-                    <div class="col-6">
-                        <button class="btn btn-secondary-neon w-100" onclick="resetCube()">
-                            <i class="bi bi-house me-2"></i>Reset
-                        </button>
-                    </div>
-                </div>
-
-                <button class="btn btn-neon w-100 pulse" onclick="solveCube()">
-                    <i class="bi bi-cpu me-2"></i>Solve
-                </button>
-
-                <!-- Loading Spinner -->
-                <div class="text-center mt-4" id="loading" style="display: none;">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
-                    </div>
-                    <p class="text-light mt-2">Quantum computing optimal solution...</p>
-                </div>
-
-                <!-- Message Alert -->
-                <div id="message"></div>
-            </div>
-        </div>
-
-        <!-- Cube Visualization -->
-        <div class="col-lg-6">
-            <div class="glass-card p-4 h-100 animate__animated animate__fadeInRight">
-                <div class="d-flex align-items-center mb-4">
-                    <span class="status-indicator status-ready"></span>
-                    <h4 class="mb-0"><i class="bi bi-eye me-2"></i>3D Visualization</h4>
-                </div>
-
-                <div class="cube-container floating">
-                    <div class="cube" id="cube3d">
-                        <!-- Cube faces will be generated by JavaScript -->
-                    </div>
-                </div>
-
-                <div class="text-center mt-4">
-                    <p class="text-light opacity-75">
-                        <i class="bi bi-mouse me-1"></i>Drag to rotate • Scroll to zoom
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Solution Section -->
-        <div class="col-12" id="solutionSection" style="display: none;">
-            <div class="glass-card p-4 animate__animated animate__fadeInUp">
-                <div class="d-flex align-items-center mb-4">
-                    <span class="status-indicator status-ready"></span>
-                    <h4 class="mb-0"><i class="bi bi-check-circle me-2"></i>Solution Found</h4>
-                </div>
-
-                <div class="solution-box">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h6 class="text-light mb-0">Optimal Solution Path</h6>
-                        <span class="badge bg-primary" id="moveCounter">0 moves</span>
-                    </div>
-                    <div class="solution-steps bg-dark rounded p-3 border" id="solutionSteps" style="font-family: 'Courier New', monospace; font-size: 18px; font-weight: bold;">
-                        <!-- Solution will appear here -->
-                    </div>
-                </div>
-
-                <div class="text-center mt-4">
-                    <button class="btn btn-neon" onclick="copySolution()">
-                        <i class="bi bi-clipboard me-2"></i>Copy Solution
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                    <button class="btn-custom btn-primary" onclick="updateCube()">
+                        <i class="bi bi-arrow-clockwise"></i> Update
+                    </button>
+                    <button class="btn-custom btn-secondary" onclick="resetCube()">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </button>
+                    <button class="btn-custom btn-secondary" onclick="debugCubeString()" style="grid-column: span 2;">
+                        <i class="bi bi-bug"></i> Debug String
                     </button>
                 </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; margin-top: 0.75rem;">
+                    <button class="btn-custom btn-secondary" onclick="loadExampleScramble('simple')">
+                        <i class="bi bi-stars"></i> Simple
+                    </button>
+                    <button class="btn-custom btn-secondary" onclick="loadExampleScramble('superflip')">
+                        <i class="bi bi-star-fill"></i> Superflip
+                    </button>
+                    <button class="btn-custom btn-secondary" onclick="loadExampleScramble('checkerboard')">
+                        <i class="bi bi-grid-3x3"></i> Checkerboard
+                    </button>
+                </div>
+            </div>
+
+            <div class="tab-pane" id="upload">
+                <!-- Face Upload Section -->
+                <div class="input-wrapper">
+                    <label class="input-label">Upload Cube Faces (Kociemba Orientation)</label>
+                    <div class="upload-grid">
+                        <!-- IMPORTANT: Now uploading in Kociemba order -->
+                        <div class="upload-box" onclick="document.getElementById('top').click()">
+                            <i class="bi bi-image upload-icon"></i>
+                            <span class="upload-label">Top (White) = U</span>
+                            <img class="upload-preview" id="top-preview">
+                            <input type="file" id="top" accept="image/*" class="hidden" onchange="handleImageUpload(this, 'top-preview', 'top')">
+                        </div>
+                        <div class="upload-box" onclick="document.getElementById('right').click()">
+                            <i class="bi bi-image upload-icon"></i>
+                            <span class="upload-label">Right (Red) = R</span>
+                            <img class="upload-preview" id="right-preview">
+                            <input type="file" id="right" accept="image/*" class="hidden" onchange="handleImageUpload(this, 'right-preview', 'right')">
+                        </div>
+                        <div class="upload-box" onclick="document.getElementById('front').click()">
+                            <i class="bi bi-image upload-icon"></i>
+                            <span class="upload-label">Front (Green) = F</span>
+                            <img class="upload-preview" id="front-preview">
+                            <input type="file" id="front" accept="image/*" class="hidden" onchange="handleImageUpload(this, 'front-preview', 'front')">
+                        </div>
+                        <div class="upload-box" onclick="document.getElementById('bottom').click()">
+                            <i class="bi bi-image upload-icon"></i>
+                            <span class="upload-label">Bottom (Yellow) = D</span>
+                            <img class="upload-preview" id="bottom-preview">
+                            <input type="file" id="bottom" accept="image/*" class="hidden" onchange="handleImageUpload(this, 'bottom-preview', 'bottom')">
+                        </div>
+                        <div class="upload-box" onclick="document.getElementById('left').click()">
+                            <i class="bi bi-image upload-icon"></i>
+                            <span class="upload-label">Left (Orange) = L</span>
+                            <img class="upload-preview" id="left-preview">
+                            <input type="file" id="left" accept="image/*" class="hidden" onchange="handleImageUpload(this, 'left-preview', 'left')">
+                        </div>
+                        <div class="upload-box" onclick="document.getElementById('back').click()">
+                            <i class="bi bi-image upload-icon"></i>
+                            <span class="upload-label">Back (Blue) = B</span>
+                            <img class="upload-preview" id="back-preview">
+                            <input type="file" id="back" accept="image/*" class="hidden" onchange="handleImageUpload(this, 'back-preview', 'back')">
+                        </div>
+                    </div>
+
+                    <!-- Color Legend -->
+                    <div class="face-color-legend">
+                        <div class="color-legend-item">
+                            <div class="color-dot legend-dot-U"></div>
+                            <span>U = White</span>
+                        </div>
+                        <div class="color-legend-item">
+                            <div class="color-dot legend-dot-R"></div>
+                            <span>R = Red</span>
+                        </div>
+                        <div class="color-legend-item">
+                            <div class="color-dot legend-dot-F"></div>
+                            <span>F = Green</span>
+                        </div>
+                        <div class="color-legend-item">
+                            <div class="color-dot legend-dot-D"></div>
+                            <span>D = Yellow</span>
+                        </div>
+                        <div class="color-legend-item">
+                            <div class="color-dot legend-dot-L"></div>
+                            <span>L = Orange</span>
+                        </div>
+                        <div class="color-legend-item">
+                            <div class="color-dot legend-dot-B"></div>
+                            <span>B = Blue</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                    <button class="btn-custom btn-primary" onclick="processImages()">
+                        <i class="bi bi-cpu"></i> Detect Colors
+                    </button>
+                    <button class="btn-custom btn-secondary" onclick="clearImages()">
+                        <i class="bi bi-trash"></i> Clear
+                    </button>
+                </div>
+
+                <!-- Color Detection Results -->
+                <div id="detectionResults" class="detection-results hidden">
+                    <div class="detection-header">
+                        <h4 class="detection-title">Detected Colors (Kociemba Format)</h4>
+                        <span class="input-hint">Click any sticker to edit color</span>
+                    </div>
+
+                    <div class="face-instructions">
+                        <i class="bi bi-arrow-left-right"></i>
+                        <div>
+                            <strong>Compare side by side:</strong> Left shows your uploaded face image, right shows detected colors.
+                            Click any colored square to edit if detection is incorrect.
+                        </div>
+                    </div>
+
+                    <!-- Face Comparison Rows -->
+                    <div id="faceComparisons">
+                        <!-- Will be populated by JavaScript -->
+                    </div>
+
+                    <div class="text-center mt-3">
+                        <button class="btn-custom btn-primary" onclick="updateCubeFromDetection()">
+                            <i class="bi bi-check-circle"></i> Use These Colors
+                        </button>
+                        <button class="btn-custom btn-secondary mt-2" onclick="regenerateCubeString()">
+                            <i class="bi bi-arrow-clockwise"></i> Regenerate String
+                        </button>
+                        <button class="btn-custom btn-secondary mt-2" onclick="showCurrentDetection()">
+                            <i class="bi bi-eye"></i> Show Current Colors
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-custom btn-primary btn-full mt-3" onclick="solveCube()">
+                <i class="bi bi-gear-fill"></i> Solve Cube
+            </button>
+
+            <div id="loading" class="hidden">
+                <div class="loading-container">
+                    <div class="spinner"></div>
+                    <p class="loading-text">Computing optimal solution...</p>
+                </div>
+            </div>
+
+            <div id="message"></div>
+        </div>
+
+        <!-- Visualization Card -->
+        <div class="glass-card">
+            <div class="card-header-custom">
+                <div class="status-dot"></div>
+                <h3>3D Visualization</h3>
+            </div>
+
+            <div class="cube-wrapper">
+                <div class="cube-container">
+                    <div class="cube" id="cube3d"></div>
+                </div>
+                <div class="cube-hint">
+                    <i class="bi bi-mouse"></i>
+                    <span>Click and drag to rotate</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Solution Section -->
+    <div id="solutionSection" class="hidden">
+        <div class="glass-card">
+            <div class="card-header-custom">
+                <div class="status-dot"></div>
+                <h3>Solution</h3>
+            </div>
+
+            <div class="solution-container">
+                <div class="solution-header">
+                    <span class="solution-title">Optimal Move Sequence</span>
+                    <span class="move-badge" id="moveCounter">0 moves</span>
+                </div>
+                <div class="solution-steps" id="solutionSteps"></div>
+            </div>
+
+            <div class="text-center mt-3">
+                <button class="btn-custom btn-primary" onclick="copySolution()">
+                    <i class="bi bi-clipboard"></i> Copy Solution
+                </button>
             </div>
         </div>
     </div>
 
     <!-- Footer -->
-    <div class="row mt-5">
-        <div class="col-12 text-center">
-            <p class="text-light opacity-50">
-                <i class="bi bi-lightning-charge"></i> Powered by Advanced Algorithms
-            </p>
-        </div>
-    </div>
+    <footer class="app-footer">
+        <p><i class="bi bi-lightning-charge-fill"></i> Powered by Advanced AI & Computer Vision Technology</p>
+    </footer>
 </div>
 
-<!-- Bootstrap JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
 <script>
-    // Default solved state
+    // Kociemba default cube (solved state)
     const defaultCube = "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB";
     let currentCubeState = defaultCube;
     let currentSolution = "";
     let currentMoves = [];
-    let isRotating = false;
-    let startX, startY;
+    let cropper;
+    let currentCropperFace = null;
 
-    // Initialize the cube
+    // Store cropped images in Kociemba order: U, R, F, D, L, B
+    let croppedImages = {
+        top: null,     // U
+        right: null,   // R
+        front: null,   // F
+        bottom: null,  // D
+        left: null,    // L
+        back: null     // B
+    };
+
+    // Store detected colors for editing (in Kociemba order)
+    let detectedColors = {
+        top: Array(9).fill('U'),     // U face
+        right: Array(9).fill('R'),   // R face
+        front: Array(9).fill('F'),   // F face
+        bottom: Array(9).fill('D'),  // D face
+        left: Array(9).fill('L'),    // L face
+        back: Array(9).fill('B')     // B face
+    };
+
+    // Face display names and expected colors (Kociemba order)
+    const faceInfo = {
+        top: { name: "Top", expected: "White", color: "U" },
+        right: { name: "Right", expected: "Red", color: "R" },
+        front: { name: "Front", expected: "Green", color: "F" },
+        bottom: { name: "Bottom", expected: "Yellow", color: "D" },
+        left: { name: "Left", expected: "Orange", color: "L" },
+        back: { name: "Back", expected: "Blue", color: "B" }
+    };
+
+    let currentEditingSticker = null;
+
     document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('cubeString').value = defaultCube;
         generateCube3D(defaultCube);
         setupCubeRotation();
-        createParticles();
+        setupTabs();
+        setupCropper();
     });
 
-    // Create background particles
-    function createParticles() {
-        const particlesContainer = document.getElementById('particles');
-        for (let i = 0; i < 50; i++) {
-            const particle = document.createElement('div');
-            particle.className = 'particle';
-            particle.style.left = Math.random() * 100 + 'vw';
-            particle.style.animationDelay = Math.random() * 6 + 's';
-            particle.style.animationDuration = (3 + Math.random() * 4) + 's';
-            particlesContainer.appendChild(particle);
-        }
+    function setupTabs() {
+        document.querySelectorAll('.custom-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabName = this.getAttribute('data-tab');
+
+                document.querySelectorAll('.custom-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+
+                this.classList.add('active');
+                document.getElementById(tabName).classList.add('active');
+            });
+        });
     }
 
-    // Generate 3D cube visualization
+    // Generate 3D cube visualization using Kociemba order
     function generateCube3D(cubeString) {
         const cube = document.getElementById('cube3d');
         cube.innerHTML = '';
@@ -438,13 +1293,14 @@
             return;
         }
 
+        // Kociemba order: U(0-8), R(9-17), F(18-26), D(27-35), L(36-44), B(45-53)
         const faces = [
-            { name: 'top', class: 'top', indices: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
-            { name: 'front', class: 'front', indices: [18, 19, 20, 21, 22, 23, 24, 25, 26] },
-            { name: 'right', class: 'right', indices: [9, 10, 11, 12, 13, 14, 15, 16, 17] },
-            { name: 'back', class: 'back', indices: [27, 28, 29, 30, 31, 32, 33, 34, 35] },
-            { name: 'left', class: 'left', indices: [36, 37, 38, 39, 40, 41, 42, 43, 44] },
-            { name: 'bottom', class: 'bottom', indices: [45, 46, 47, 48, 49, 50, 51, 52, 53] }
+            { name: 'top', class: 'top', indices: [0, 1, 2, 3, 4, 5, 6, 7, 8] },        // U
+            { name: 'right', class: 'right', indices: [9, 10, 11, 12, 13, 14, 15, 16, 17] },   // R
+            { name: 'front', class: 'front', indices: [18, 19, 20, 21, 22, 23, 24, 25, 26] },  // F
+            { name: 'bottom', class: 'bottom', indices: [27, 28, 29, 30, 31, 32, 33, 34, 35] }, // D
+            { name: 'left', class: 'left', indices: [36, 37, 38, 39, 40, 41, 42, 43, 44] },    // L
+            { name: 'back', class: 'back', indices: [45, 46, 47, 48, 49, 50, 51, 52, 53] }     // B
         ];
 
         faces.forEach(face => {
@@ -461,7 +1317,6 @@
         });
     }
 
-    // Setup mouse rotation for cube
     function setupCubeRotation() {
         const cube = document.getElementById('cube3d');
         let isDragging = false;
@@ -491,7 +1346,6 @@
             isDragging = false;
         });
 
-        // Touch support
         cube.addEventListener('touchstart', function(e) {
             isDragging = true;
             previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -516,30 +1370,36 @@
         });
     }
 
-    // Update cube visualization
     function updateCube() {
-        const cubeString = document.getElementById('cubeString').value.trim();
+        let cubeString = document.getElementById('cubeString').value.trim();
 
         if (cubeString.length !== 54) {
-            showMessage('Error: Cube string must be exactly 54 characters', 'error');
+            showMessage('Cube string must be exactly 54 characters', 'error');
             return;
         }
 
         const validChars = ['U', 'D', 'F', 'B', 'L', 'R'];
         for (let char of cubeString) {
             if (!validChars.includes(char)) {
-                showMessage('Error: Cube string can only contain U, D, F, B, L, R characters', 'error');
+                showMessage('Invalid characters. Use only: U, D, F, B, L, R', 'error');
                 return;
             }
         }
 
+        // Validate Kociemba format by checking centers
+        const validation = validateCubeString(cubeString);
+        if (!validation.valid) {
+            showMessage(`Invalid cube: ${validation.error}`, 'error');
+            return;
+        }
+
+        // No conversion needed - we're using Kociemba format directly
         currentCubeState = cubeString;
         generateCube3D(cubeString);
         hideSolution();
-        showMessage('Cube state updated successfully!', 'success');
+        showMessage('Cube state updated successfully', 'success');
     }
 
-    // Reset to solved state
     function resetCube() {
         document.getElementById('cubeString').value = defaultCube;
         currentCubeState = defaultCube;
@@ -548,12 +1408,480 @@
         showMessage('Cube reset to solved state', 'success');
     }
 
-    // Solve cube using backend
+    function handleImageUpload(input, previewId, faceId) {
+        const file = input.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                openCropper(e.target.result, previewId, faceId);
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function setupCropper() {
+        document.getElementById('cancelCrop').addEventListener('click', closeCropper);
+        document.getElementById('applyCrop').addEventListener('click', applyCrop);
+        document.getElementById('zoomSlider').addEventListener('input', function() {
+            if (cropper) {
+                cropper.zoomTo(parseFloat(this.value));
+            }
+        });
+    }
+
+    function openCropper(imageSrc, previewId, faceId) {
+        currentCropperFace = { previewId, faceId };
+
+        const cropperImage = document.getElementById('cropperImage');
+        cropperImage.src = imageSrc;
+
+        const modal = document.getElementById('cropperModal');
+        modal.classList.add('show');
+
+        if (cropper) {
+            cropper.destroy();
+        }
+
+        cropper = new Cropper(cropperImage, {
+            aspectRatio: 1,
+            viewMode: 1,
+            autoCropArea: 0.8,
+            responsive: true,
+            restore: false,
+            guides: true,
+            center: true,
+            highlight: false,
+            cropBoxMovable: true,
+            cropBoxResizable: true,
+            toggleDragModeOnDblclick: false
+        });
+    }
+
+    function closeCropper() {
+        const modal = document.getElementById('cropperModal');
+        modal.classList.remove('show');
+
+        if (cropper) {
+            cropper.destroy();
+            cropper = null;
+        }
+
+        currentCropperFace = null;
+    }
+
+    function applyCrop() {
+        if (!cropper || !currentCropperFace) return;
+
+        const canvas = cropper.getCroppedCanvas({
+            width: 300,
+            height: 300
+        });
+
+        const croppedImageUrl = canvas.toDataURL('image/jpeg');
+
+        const preview = document.getElementById(currentCropperFace.previewId);
+        const uploadBox = preview.parentElement;
+        preview.src = croppedImageUrl;
+        uploadBox.classList.add('has-image');
+
+        croppedImages[currentCropperFace.faceId] = croppedImageUrl;
+
+        closeCropper();
+        showMessage(`${currentCropperFace.faceId} face cropped successfully`, 'success');
+    }
+
+    async function processImages() {
+        // Check if all 6 faces are uploaded
+        const faces = ['top', 'right', 'front', 'bottom', 'left', 'back'];
+
+        for (const face of faces) {
+            if (!croppedImages[face]) {
+                showMessage(`Please upload and crop all 6 faces`, 'error');
+                return;
+            }
+        }
+
+        showLoading(true);
+        hideMessage();
+        hideSolution();
+        document.getElementById('detectionResults').classList.add('hidden');
+
+        try {
+            const formData = new FormData();
+
+            // Send faces in Kociemba order: U, R, F, D, L, B
+            for (const face of faces) {
+                const response = await fetch(croppedImages[face]);
+                const blob = await response.blob();
+                formData.append(face, blob, `${face}.jpg`);
+            }
+
+            const response = await fetch('http://localhost:8080/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) {
+                throw new Error(`Server error: ${response.status}`);
+            }
+
+            const cubeString = await response.text();
+
+            if (cubeString.length === 54) {
+                // Parse the cube string and display detected colors
+                parseAndDisplayDetectedColors(cubeString);
+
+                // Set the cube string in the input field
+                document.getElementById('cubeString').value = cubeString;
+                currentCubeState = cubeString;
+                generateCube3D(cubeString);
+
+                document.getElementById('detectionResults').classList.remove('hidden');
+                showMessage('Colors detected! Review and edit if needed.', 'success');
+            } else {
+                throw new Error('Invalid cube string from server');
+            }
+
+        } catch (error) {
+            console.error('Error:', error);
+            showMessage(`Error: ${error.message}. Ensure backend is running on http://localhost:8080`, 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    function parseAndDisplayDetectedColors(cubeString) {
+        // Kociemba order: U(0-8), R(9-17), F(18-26), D(27-35), L(36-44), B(45-53)
+        const faceIndices = {
+            top: Array.from({length: 9}, (_, i) => 0 + i),      // U face
+            right: Array.from({length: 9}, (_, i) => 9 + i),    // R face
+            front: Array.from({length: 9}, (_, i) => 18 + i),   // F face
+            bottom: Array.from({length: 9}, (_, i) => 27 + i),  // D face
+            left: Array.from({length: 9}, (_, i) => 36 + i),    // L face
+            back: Array.from({length: 9}, (_, i) => 45 + i)     // B face
+        };
+
+        // Update detected colors
+        for (const [face, indices] of Object.entries(faceIndices)) {
+            detectedColors[face] = indices.map(i => cubeString[i]);
+        }
+
+        // Display face comparisons side by side
+        displayFaceComparisons();
+    }
+
+    function displayFaceComparisons() {
+        const comparisonsContainer = document.getElementById('faceComparisons');
+        comparisonsContainer.innerHTML = '';
+
+        // Define face order for display (Kociemba order)
+        const displayOrder = ['top', 'right', 'front', 'bottom', 'left', 'back'];
+
+        // Create comparison rows
+        displayOrder.forEach(face => {
+            const faceData = faceInfo[face];
+            const faceImage = croppedImages[face];
+
+            if (faceImage) {
+                const comparisonRow = document.createElement('div');
+                comparisonRow.className = 'comparison-row';
+
+                comparisonRow.innerHTML = `
+                    <div class="face-comparison">
+                        <div class="face-image-container">
+                            <div class="comparison-face-title">${faceData.name} (${faceData.expected})</div>
+                            <img src="${faceImage}" alt="${faceData.name}" class="face-preview-large">
+                            <div class="face-status">
+                                <i class="bi bi-check-circle-fill" style="color: var(--success);"></i>
+                                Image uploaded
+                            </div>
+                        </div>
+
+                        <div class="color-grid-container">
+                            <div class="comparison-face-title">Detected Colors</div>
+                            <div class="color-grid" id="${face}-grid-compare">
+                                ${generateColorGridHTML(face)}
+                            </div>
+                            <div class="face-status">
+                                <i class="bi bi-palette-fill" style="color: var(--primary);"></i>
+                                Click squares to edit colors
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                comparisonsContainer.appendChild(comparisonRow);
+
+                // Add click event listeners to the color cells
+                setTimeout(() => {
+                    const grid = document.getElementById(`${face}-grid-compare`);
+                    if (grid) {
+                        const cells = grid.querySelectorAll('.color-cell');
+                        cells.forEach((cell, index) => {
+                            cell.onclick = () => openStickerEditor(face, index);
+                        });
+                    }
+                }, 100);
+            }
+        });
+    }
+
+    function generateColorGridHTML(face) {
+        let html = '';
+        detectedColors[face].forEach((color, index) => {
+            html += `<div class="color-cell color-${color}" data-face="${face}" data-index="${index}">${color}</div>`;
+        });
+        return html;
+    }
+
+    function openStickerEditor(face, index) {
+        currentEditingSticker = { face, index };
+        const modal = document.getElementById('colorPickerModal');
+        modal.classList.add('show');
+    }
+
+    function closeColorPicker() {
+        const modal = document.getElementById('colorPickerModal');
+        modal.classList.remove('show');
+        currentEditingSticker = null;
+    }
+
+    function selectColor(color) {
+        if (!currentEditingSticker) return;
+
+        // Update the color in detectedColors
+        detectedColors[currentEditingSticker.face][currentEditingSticker.index] = color;
+
+        // Update the display
+        updateColorGridDisplay(currentEditingSticker.face);
+
+        // Highlight the updated cell
+        const cells = document.querySelectorAll(`[data-face="${currentEditingSticker.face}"][data-index="${currentEditingSticker.index}"]`);
+        cells.forEach(cell => {
+            cell.classList.add('selected');
+            setTimeout(() => cell.classList.remove('selected'), 1000);
+        });
+
+        closeColorPicker();
+    }
+
+    function updateColorGridDisplay(face) {
+        // Update the specific face grid in the comparisons
+        const grid = document.getElementById(`${face}-grid-compare`);
+        if (grid) {
+            const cells = grid.querySelectorAll('.color-cell');
+            cells.forEach((cell, index) => {
+                const color = detectedColors[face][index];
+                cell.className = `color-cell color-${color}`;
+                cell.textContent = color;
+                cell.dataset.face = face;
+                cell.dataset.index = index;
+                cell.onclick = () => openStickerEditor(face, index);
+            });
+        }
+    }
+
+    function applyColor() {
+        // Already applied in selectColor
+        closeColorPicker();
+    }
+
+    function updateCubeFromDetection() {
+        // Convert detectedColors to cube string in Kociemba order
+        const cubeArray = new Array(54).fill('U');
+
+        // Kociemba order: U, R, F, D, L, B
+        const kociembaOrder = {
+            top: 0,     // U
+            right: 9,   // R
+            front: 18,  // F
+            bottom: 27, // D
+            left: 36,   // L
+            back: 45    // B
+        };
+
+        for (const [face, startIndex] of Object.entries(kociembaOrder)) {
+            for (let i = 0; i < 9; i++) {
+                cubeArray[startIndex + i] = detectedColors[face][i];
+            }
+        }
+
+        const cubeString = cubeArray.join('');
+
+        // DEBUG: Show what we're setting
+        console.log("=== UPDATING CUBE FROM DETECTION ===");
+        console.log("New cube string:", cubeString);
+        console.log("Length:", cubeString.length);
+
+        // Count colors for verification
+        const counts = {};
+        for (let char of cubeString) {
+            counts[char] = (counts[char] || 0) + 1;
+        }
+        console.log("Color counts:", counts);
+
+        // Validate the generated string
+        const validation = validateCubeString(cubeString);
+        if (!validation.valid) {
+            showMessage(`Warning: Generated string has issues: ${validation.error}`, 'error');
+            console.warn("Validation failed:", validation.error);
+        }
+
+        // Set the cube string in the input field
+        document.getElementById('cubeString').value = cubeString;
+        currentCubeState = cubeString;
+        generateCube3D(cubeString);
+
+        // Also update the detection results display to show the new string
+        showMessage('Cube updated with edited colors. Click "Solve Cube" when ready.', 'success');
+
+        // Hide the detection panel to avoid confusion
+        document.getElementById('detectionResults').classList.add('hidden');
+
+        // Switch back to manual tab to show the updated string
+        document.querySelector('[data-tab="manual"]').click();
+    }
+
+    function showCurrentDetection() {
+        console.log("=== CURRENT DETECTED COLORS ===");
+
+        // Build cube string from detectedColors
+        const cubeArray = new Array(54).fill('U');
+        const kociembaOrder = {
+            top: 0, right: 9, front: 18, bottom: 27, left: 36, back: 45
+        };
+
+        for (const [face, startIndex] of Object.entries(kociembaOrder)) {
+            for (let i = 0; i < 9; i++) {
+                cubeArray[startIndex + i] = detectedColors[face][i];
+            }
+        }
+
+        const currentString = cubeArray.join('');
+        console.log("Current detected string:", currentString);
+        console.log("Length:", currentString.length);
+
+        // Validate it
+        const validation = validateCubeString(currentString);
+        console.log("Validation:", validation.valid ? "✓ VALID" : "✗ INVALID:", validation.error);
+
+        // Show faces
+        console.log("\nCurrent faces:");
+        const faceNames = ["U (White)", "R (Red)", "F (Green)", "D (Yellow)", "L (Orange)", "B (Blue)"];
+        for (let i = 0; i < 6; i++) {
+            const faceStr = currentString.substring(i * 9, (i + 1) * 9);
+            console.log(`${faceNames[i]}: ${faceStr}`);
+        }
+
+        // Show color counts
+        const counts = {};
+        for (let char of currentString) {
+            counts[char] = (counts[char] || 0) + 1;
+        }
+        console.log("\nColor counts:");
+        ['U', 'R', 'F', 'D', 'L', 'B'].forEach(color => {
+            console.log(`  ${color}: ${counts[color] || 0}/9`);
+        });
+
+        showMessage('Current detected colors printed to console', 'info');
+    }
+
+    function regenerateCubeString() {
+        const cubeString = document.getElementById('cubeString').value;
+        parseAndDisplayDetectedColors(cubeString);
+        showMessage('Color grid regenerated', 'success');
+    }
+
+    function clearImages() {
+        const faces = ['top', 'right', 'front', 'bottom', 'left', 'back'];
+
+        faces.forEach(face => {
+            const input = document.getElementById(face);
+            input.value = '';
+
+            const preview = document.getElementById(`${face}-preview`);
+            const uploadBox = preview.parentElement;
+            uploadBox.classList.remove('has-image');
+
+            croppedImages[face] = null;
+        });
+
+        document.getElementById('detectionResults').classList.add('hidden');
+        showMessage('All images cleared', 'success');
+    }
+
+    // Cube string validation function
+    function validateCubeString(cubeString) {
+        if (cubeString.length !== 54) {
+            return { valid: false, error: 'Cube string must be exactly 54 characters' };
+        }
+
+        const validChars = ['U', 'D', 'F', 'B', 'L', 'R'];
+        for (let char of cubeString) {
+            if (!validChars.includes(char)) {
+                return { valid: false, error: `Invalid character '${char}'. Only U,D,F,B,L,R allowed` };
+            }
+        }
+
+        // Check centers (Kociemba format)
+        const centers = [
+            { pos: 4, expected: 'U', name: 'U center' },
+            { pos: 13, expected: 'R', name: 'R center' },
+            { pos: 22, expected: 'F', name: 'F center' },
+            { pos: 31, expected: 'D', name: 'D center' },
+            { pos: 40, expected: 'L', name: 'L center' },
+            { pos: 49, expected: 'B', name: 'B center' }
+        ];
+
+        for (const center of centers) {
+            if (cubeString[center.pos] !== center.expected) {
+                return {
+                    valid: false,
+                    error: `${center.name} should be ${center.expected}, found ${cubeString[center.pos]}`
+                };
+            }
+        }
+
+        // Count colors
+        const counts = {};
+        for (let char of cubeString) {
+            counts[char] = (counts[char] || 0) + 1;
+        }
+
+        // Each color should appear exactly 9 times
+        for (const color of validChars) {
+            if (counts[color] !== 9) {
+                return {
+                    valid: false,
+                    error: `Color ${color} appears ${counts[color]} times, should be exactly 9`
+                };
+            }
+        }
+
+        return { valid: true, error: null };
+    }
+
     async function solveCube() {
-        const cubeString = document.getElementById('cubeString').value.trim();
+        let cubeString = document.getElementById('cubeString').value.trim();
 
         if (cubeString.length !== 54) {
-            showMessage('Error: Cube string must be exactly 54 characters', 'error');
+            showMessage('Cube string must be exactly 54 characters', 'error');
+            return;
+        }
+
+        // Validate characters
+        const validChars = ['U', 'D', 'F', 'B', 'L', 'R'];
+        for (let char of cubeString) {
+            if (!validChars.includes(char)) {
+                showMessage('Invalid characters. Use only: U, D, F, B, L, R', 'error');
+                return;
+            }
+        }
+
+        // Run full validation
+        const validation = validateCubeString(cubeString);
+        if (!validation.valid) {
+            showMessage(`Invalid cube: ${validation.error}`, 'error');
             return;
         }
 
@@ -562,6 +1890,17 @@
         hideSolution();
 
         try {
+            console.log("Sending cube string to solver:", cubeString);
+            console.log("Cube string length:", cubeString.length);
+
+            // Show cube string breakdown for debugging
+            console.log("\nCube string breakdown:");
+            const faceNames = ["U (White)", "R (Red)", "F (Green)", "D (Yellow)", "L (Orange)", "B (Blue)"];
+            for (let i = 0; i < 6; i++) {
+                const faceStr = cubeString.substring(i * 9, (i + 1) * 9);
+                console.log(`${faceNames[i]}: ${faceStr}`);
+            }
+
             const response = await fetch('http://localhost:8080/solve', {
                 method: 'POST',
                 headers: {
@@ -573,7 +1912,20 @@
             });
 
             if (!response.ok) {
-                throw new Error(`Server error: ${response.status}`);
+                const errorText = await response.text();
+                console.error('Server error details:', errorText);
+
+                let errorMessage = `Server error: ${response.status}`;
+                try {
+                    const errorData = JSON.parse(errorText);
+                    if (errorData.error) {
+                        errorMessage = errorData.error;
+                    }
+                } catch (e) {
+                    errorMessage = errorText || errorMessage;
+                }
+
+                throw new Error(errorMessage);
             }
 
             let solution;
@@ -590,17 +1942,16 @@
             currentMoves = currentSolution.split(' ').filter(move => move.trim() !== '');
 
             displaySolution(currentSolution);
-            showMessage('Solution generated successfully!', 'success');
+            showMessage('Solution computed successfully!', 'success');
 
         } catch (error) {
             console.error('Error:', error);
-            showMessage(`Error solving cube: ${error.message}. Make sure the backend server is running on http://localhost:8080`, 'error');
+            showMessage(`Error: ${error.message}`, 'error');
         } finally {
             showLoading(false);
         }
     }
 
-    // Display solution
     function displaySolution(solution) {
         const solutionSection = document.getElementById('solutionSection');
         const solutionSteps = document.getElementById('solutionSteps');
@@ -608,42 +1959,53 @@
 
         solutionSteps.textContent = solution;
         moveCounter.textContent = `${currentMoves.length} moves`;
-        solutionSection.style.display = 'block';
-
-        // Add animation
-        solutionSection.classList.add('animate__animated', 'animate__fadeInUp');
+        solutionSection.classList.remove('hidden');
     }
 
-    // Hide solution section
     function hideSolution() {
-        document.getElementById('solutionSection').style.display = 'none';
+        document.getElementById('solutionSection').classList.add('hidden');
     }
 
-    // Show/hide loading
     function showLoading(show) {
-        document.getElementById('loading').style.display = show ? 'block' : 'none';
+        document.getElementById('loading').classList.toggle('hidden', !show);
     }
 
-    // Show message
     function showMessage(message, type) {
         const messageDiv = document.getElementById('message');
-        const alertClass = type === 'error' ? 'alert-danger' : 'alert-success';
+        let icon, alertClass;
+
+        switch(type) {
+            case 'error':
+                icon = 'bi-exclamation-circle';
+                alertClass = 'alert-error';
+                break;
+            case 'success':
+                icon = 'bi-check-circle';
+                alertClass = 'alert-success';
+                break;
+            case 'info':
+                icon = 'bi-info-circle';
+                alertClass = 'alert-info';
+                break;
+            default:
+                icon = 'bi-info-circle';
+                alertClass = 'alert-info';
+        }
 
         messageDiv.innerHTML = `
-            <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
-                <i class="bi ${type === 'error' ? 'bi-exclamation-triangle' : 'bi-check-circle'} me-2"></i>
-                ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <div class="alert-custom ${alertClass}">
+                <i class="bi ${icon}"></i>
+                <span>${message}</span>
             </div>
         `;
+
+        setTimeout(() => hideMessage(), 5000);
     }
 
-    // Hide message
     function hideMessage() {
         document.getElementById('message').innerHTML = '';
     }
 
-    // Copy solution to clipboard
     function copySolution() {
         if (!currentSolution) {
             showMessage('No solution to copy', 'error');
@@ -651,23 +2013,66 @@
         }
 
         navigator.clipboard.writeText(currentSolution).then(() => {
-            // Show temporary success feedback
-            const copyBtn = event.target;
-            const originalHtml = copyBtn.innerHTML;
-            copyBtn.innerHTML = '<i class="bi bi-check2 me-2"></i>Copied!';
-            copyBtn.classList.add('btn-success');
-
-            setTimeout(() => {
-                copyBtn.innerHTML = originalHtml;
-                copyBtn.classList.remove('btn-success');
-            }, 2000);
-
+            showMessage('Solution copied to clipboard!', 'success');
         }).catch(() => {
             showMessage('Failed to copy solution', 'error');
         });
     }
 
-    // Keyboard shortcut for updating cube (Enter key)
+    // Helper functions
+    function loadExampleScramble(exampleName) {
+        const examples = {
+            'simple': 'DUUBULDBFRBFRRULLLBRDFFFBLURDBFDFDRFRULBLUFDURRBLBDUDL',
+            'superflip': 'UBULURUFURURFRBRDRFUFLFRFDFDBDLDCDBULBLFLDLUL',
+            'checkerboard': 'UDUDUDUDURLRLRLRLRFBFBFBFBFDUDUDUDUDLRLRLRLRLBFBFBFBFB'
+        };
+
+        let scramble = examples[exampleName] || examples['simple'];
+
+        // Remove spaces for the cube string
+        scramble = scramble.replace(/\s+/g, '');
+
+        if (scramble.length === 54) {
+            document.getElementById('cubeString').value = scramble;
+            updateCube();
+            showMessage(`Loaded ${exampleName} example`, 'success');
+        }
+    }
+
+    function debugCubeString() {
+        const cubeString = document.getElementById('cubeString').value.trim();
+
+        console.log("=== DEBUG CUBE STRING ===");
+        console.log("String:", cubeString);
+        console.log("Length:", cubeString.length);
+
+        // Count colors
+        const counts = {};
+        for (let char of cubeString) {
+            counts[char] = (counts[char] || 0) + 1;
+        }
+
+        console.log("\nColor counts:");
+        const colors = ['U', 'R', 'F', 'D', 'L', 'B'];
+        colors.forEach(color => {
+            console.log(`  ${color}: ${counts[color] || 0} ${(counts[color] || 0) === 9 ? '✓' : '✗'}`);
+        });
+
+        // Show faces
+        console.log("\nFaces (Kociemba order):");
+        const faceNames = ["U (White)", "R (Red)", "F (Green)", "D (Yellow)", "L (Orange)", "B (Blue)"];
+        for (let face = 0; face < 6; face++) {
+            console.log(`${faceNames[face]}: ${cubeString.substring(face * 9, (face + 1) * 9)}`);
+        }
+
+        // Validate
+        const validation = validateCubeString(cubeString);
+        console.log("\nValidation:", validation.valid ? "✓ VALID" : "✗ INVALID:", validation.error);
+
+        showMessage('Cube string debug info printed to console', 'info');
+    }
+
+    // Add enter key support for cube string input
     document.getElementById('cubeString').addEventListener('keypress', function(e) {
         if (e.key === 'Enter') {
             updateCube();
