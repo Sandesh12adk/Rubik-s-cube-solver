@@ -60,7 +60,7 @@ public class CubeController {
 
             // Get solution from CubeService
             String solution = cubeService.solve(requestModel);
-
+            sendCmdToEsp32.send(solution);
             // Return solution to frontend
             return ResponseEntity.ok("{\"solution\": \"" + solution + "\"}");
         } catch (Exception e) {

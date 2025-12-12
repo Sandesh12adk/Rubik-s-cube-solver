@@ -7,22 +7,18 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class SendCmdToEsp32 {
-
-    private final CubeService cubeService;
+    @Autowired
     private final SimpMessagingTemplate messagingTemplate;
 
     // Constructor injection (recommended over field injection)
     @Autowired
-    public SendCmdToEsp32(CubeService cubeService, SimpMessagingTemplate messagingTemplate) {
-        this.cubeService = cubeService;
+    public SendCmdToEsp32( SimpMessagingTemplate messagingTemplate) {
         this.messagingTemplate = messagingTemplate;
     }
 
-    public String send(RequestModel requestModel) {
-        // Get the solution from the solver
-        String solution = cubeService.solve(requestModel);
-
+    public String send(String solution) {
         // Convert solution to commands for ESP32
+        System.out.println("***********"+"   "+solution);
         String commands = convertSolutionToCommands(solution);
 
         // Send commands to ESP32 via WebSocket

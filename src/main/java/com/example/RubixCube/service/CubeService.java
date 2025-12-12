@@ -14,12 +14,10 @@ public class CubeService {
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
     private final String URL = "http://localhost:5000/solve";
-
     public CubeService(RestTemplate restTemplate, ObjectMapper objectMapper) {
         this.restTemplate = restTemplate;
         this.objectMapper = objectMapper;
     }
-
     public String solve(RequestModel requestModel) {
         // Set headers
         HttpHeaders headers = new HttpHeaders();

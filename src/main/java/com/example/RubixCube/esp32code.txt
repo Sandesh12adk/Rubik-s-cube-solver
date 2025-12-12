@@ -1,0 +1,330 @@
+#include <WiFi.h>
+#include <WebSocketsClient.h>
+#include <Wire.h>
+#include <Adafruit_PWMServoDriver.h>
+
+// ==================== CONFIGURATION ====================
+const char* ssid = "apurna8_s_kskgdk";
+const char* password = "123456789";
+const char* websocket_server = "192.168.1.138";
+const int websocket_port = 8080;
+const char* websocket_path = "/ws";
+
+// I2C Configuration
+#define I2C_SDA 21
+#define I2C_SCL 22
+
+// Servo Configuration - Updated channel assignments
+#define SERVO_COUNT 6
+#define SERVO_F 0      // Channel 0 - Front
+#define SERVO_B 1      // Channel 1 - Back
+#define SERVO_L 2      // Channel 2 - Left
+#define SERVO_R 3      // Channel 3 - Right
+#define SERVO_D 4      // Channel 4 - Down
+#define SERVO_U 5      // Channel 5 - Up
+
+// Direct pulse values as specified
+#define SERVO_HOME 550
+#define SERVO_CW 790   // +90 degrees
+#define SERVO_CCW 200  // -90 degrees
+
+// Timing configuration - Optimized for demonstration
+#define MOVE_TIME 800      // Time to complete rotation (ms)
+#define RETURN_DELAY 500   // Delay after returning to home (ms)
+#define NEXT_MOVE_DELAY 1000  // Delay before next move (ms)
+
+WebSocketsClient webSocket;
+Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver();
+bool stompConnected = false;
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("\n=======================================");
+  Serial.println("     Rubik's Cube Solver - ESP32");
+  Serial.println("     Educational Demonstration Mode");
+  Serial.println("=======================================");
+
+  Serial.println("Servo Channel Assignments:");
+  Serial.println("  Channel 0 -> Front (F)");
+  Serial.println("  Channel 1 -> Back (B)");
+  Serial.println("  Channel 2 -> Left (L)");
+  Serial.println("  Channel 3 -> Right (R)");
+  Serial.println("  Channel 4 -> Down (D)");
+  Serial.println("  Channel 5 -> Up (U)");
+  Serial.println("=======================================");
+
+  initWiFi();
+  initI2C();
+  initServos();
+  initWebSocket();
+
+  Serial.println("\n✅ System Ready! Waiting for commands...");
+  Serial.println("=======================================\n");
+}
+
+void loop() {
+  webSocket.loop();
+}
+
+void initWiFi() {
+  Serial.print("📡 Connecting to WiFi: ");
+  Serial.println(ssid);
+
+  WiFi.begin(ssid, password);
+  int attempts = 0;
+  while (WiFi.status() != WL_CONNECTED && attempts < 30) {
+    delay(500);
+    Serial.print(".");
+    attempts++;
+  }
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("\n✅ WiFi Connected!");
+    Serial.print("📱 IP Address: ");
+    Serial.println(WiFi.localIP());
+  } else {
+    Serial.println("\n❌ WiFi Connection Failed!");
+    delay(5000);
+    ESP.restart();
+  }
+}
+
+void initI2C() {
+  Serial.println("\n🔌 Initializing I2C...");
+  Wire.begin(I2C_SDA, I2C_SCL);
+  Serial.println("✅ I2C initialized");
+}
+
+void initServos() {
+  Serial.println("\n⚙️ Initializing servos...");
+  pwm.begin();
+  pwm.setPWMFreq(60);
+
+  // Initialize all servos to HOME position
+  for (int i = 0; i < SERVO_COUNT; i++) {
+    pwm.setPWM(i, 0, SERVO_HOME);
+    delay(100);
+  }
+  delay(1000);
+
+  Serial.println("✅ All servos initialized to HOME position (550)");
+  Serial.println("Servos are ready for demonstration!");
+}
+
+void initWebSocket() {
+  Serial.println("\n🔗 Setting up WebSocket connection...");
+  webSocket.begin(websocket_server, websocket_port, websocket_path);
+  webSocket.onEvent(webSocketEventHandler);
+  webSocket.setReconnectInterval(5000);
+  Serial.printf("  Server: ws://%s:%d%s\n", websocket_server, websocket_port, websocket_path);
+}
+
+// ==================== WEBSOCKET EVENT HANDLER ====================
+void webSocketEventHandler(WStype_t type, uint8_t * payload, size_t length) {
+  char message[512] = {0};
+
+  switch(type) {
+    case WStype_DISCONNECTED:
+      Serial.println("❌ WebSocket Disconnected");
+      stompConnected = false;
+      break;
+
+    case WStype_CONNECTED: {
+      Serial.println("\n✅ WebSocket Connected to Server");
+      Serial.println("🤝 Sending STOMP CONNECT...");
+
+      String connectFrame = "CONNECT\naccept-version:1.2\nhost:localhost\n\n";
+      connectFrame += char(0);
+      webSocket.sendTXT(connectFrame);
+      break;
+    }
+
+    case WStype_TEXT:
+      Serial.println("\n📨 TEXT MESSAGE RECEIVED!");
+      Serial.println("==========================");
+
+      if (payload != NULL && length > 0) {
+        size_t copyLength = min(length, (size_t)511);
+        memcpy(message, payload, copyLength);
+        message[copyLength] = '\0';
+
+        Serial.printf("Length: %d bytes\n", length);
+        Serial.print("Content: ");
+        Serial.println(message);
+        Serial.println("==========================");
+
+        processMessage(message);
+      }
+      break;
+
+    case WStype_ERROR:
+      Serial.println("⚠️ WebSocket Error");
+      break;
+
+    default:
+      break;
+  }
+}
+
+void processMessage(char* message) {
+  // Check for STOMP CONNECTED
+  if (strstr(message, "CONNECTED") != NULL) {
+    Serial.println("🎉 Received STOMP CONNECTED!");
+    stompConnected = true;
+
+    // Send SUBSCRIBE
+    String subscribe = "SUBSCRIBE\nid:sub-0\ndestination:/topic/cube-commands\n\n";
+    subscribe += char(0);
+    webSocket.sendTXT(subscribe);
+    Serial.println("📤 Subscribed to /topic/cube-commands");
+  }
+  // Check for STOMP MESSAGE
+  else if (strstr(message, "MESSAGE") != NULL) {
+    Serial.println("📦 Received STOMP MESSAGE frame");
+
+    // Extract body
+    char* bodyStart = strstr(message, "\n\n");
+    if (bodyStart != NULL) {
+      bodyStart += 2;
+      Serial.print("Command body: ");
+      Serial.println(bodyStart);
+      executeCommandSequence(bodyStart);
+    }
+  }
+  // Check for plain commands
+  else if (strlen(message) > 0) {
+    Serial.print("📦 Received message: ");
+    Serial.println(message);
+
+    // If it looks like cube commands
+    if (strstr(message, "R,") || strstr(message, "U,") || strstr(message, "L,") ||
+        strstr(message, "F,") || strstr(message, "B,") || strstr(message, "D,")) {
+      executeCommandSequence(message);
+    }
+  }
+}
+
+void executeCommandSequence(char* commands) {
+  Serial.println("\n🎯 EXECUTING CUBE MOVES FOR DEMONSTRATION");
+  Serial.println("=========================================");
+  Serial.printf("Commands: %s\n", commands);
+
+  // Count moves
+  char commandCopy[512];
+  strncpy(commandCopy, commands, sizeof(commandCopy)-1);
+  commandCopy[sizeof(commandCopy)-1] = '\0';
+
+  int totalMoves = 0;
+  char* token = strtok(commandCopy, ",");
+  while (token != NULL) {
+    totalMoves++;
+    token = strtok(NULL, ",");
+  }
+
+  Serial.printf("Total moves to demonstrate: %d\n", totalMoves);
+
+  if (totalMoves == 0) return;
+
+  // Execute
+  int moveNumber = 1;
+  char* move = strtok(commands, ",");
+
+  while (move != NULL) {
+    Serial.printf("\n🎬 Move %d/%d: %s\n", moveNumber, totalMoves, move);
+    Serial.println("   Students: Watch the servo and rotate your cube accordingly!");
+    executeSingleMove(move);
+    moveNumber++;
+    move = strtok(NULL, ",");
+  }
+
+  Serial.println("\n✅ All moves demonstrated!");
+  Serial.println("   Cube should now be solved!");
+}
+
+void executeSingleMove(char* move) {
+  if (move == NULL || strlen(move) == 0) return;
+
+  char face = move[0];
+  bool isDouble = false;
+  bool isPrime = false;
+
+  for (int i = 1; i < strlen(move); i++) {
+    if (move[i] == '2') isDouble = true;
+    else if (move[i] == 'p' || move[i] == '\'' || move[i] == '`') isPrime = true;
+  }
+
+  int servoIndex = -1;
+  switch(toupper(face)) {
+    case 'F': servoIndex = SERVO_F; break;
+    case 'B': servoIndex = SERVO_B; break;
+    case 'L': servoIndex = SERVO_L; break;
+    case 'R': servoIndex = SERVO_R; break;
+    case 'D': servoIndex = SERVO_D; break;
+    case 'U': servoIndex = SERVO_U; break;
+  }
+
+  if (servoIndex == -1) {
+    Serial.printf("Invalid face: %c\n", face);
+    return;
+  }
+
+  Serial.printf("   Demonstrating %c ", face);
+  if (isDouble) Serial.print("(Double turn) ");
+  if (isPrime) Serial.print("(Counter-clockwise) ");
+  Serial.println();
+
+  // Determine target pulse value based on rotation type
+  int targetPulse;
+  if (isPrime) {
+    targetPulse = SERVO_CCW;  // -90 degrees (counter-clockwise)
+  } else {
+    targetPulse = SERVO_CW;   // +90 degrees (clockwise)
+  }
+
+  if (isDouble) {
+    // Double move: demonstrate two rotations
+    Serial.println("   Performing double rotation...");
+
+    // First rotation
+    Serial.println("   ⚙️ First 90° rotation:");
+    performDemonstrationRotation(servoIndex, targetPulse, face, isPrime);
+
+    // Return to home between rotations
+    pwm.setPWM(servoIndex, 0, SERVO_HOME);
+    Serial.println("   🔄 Returned to home position");
+    delay(RETURN_DELAY);
+
+    // Second rotation
+    Serial.println("   ⚙️ Second 90° rotation:");
+    performDemonstrationRotation(servoIndex, targetPulse, face, isPrime);
+
+  } else {
+    // Single move
+    performDemonstrationRotation(servoIndex, targetPulse, face, isPrime);
+  }
+
+  // Wait before next move to give students time
+  Serial.println("   ⏳ Waiting for students to complete their rotation...");
+  delay(NEXT_MOVE_DELAY);
+}
+
+void performDemonstrationRotation(int servoIndex, int targetPulse, char face, bool isPrime) {
+  // Get direction text for display
+  String direction = isPrime ? "counter-clockwise" : "clockwise";
+  String pulseText = (targetPulse == SERVO_CW) ? "790 (CW)" : "200 (CCW)";
+
+  Serial.printf("     Moving %c face %s to pulse: %s\n", face, direction.c_str(), pulseText.c_str());
+
+  // Move to target position
+  pwm.setPWM(servoIndex, 0, targetPulse);
+  Serial.println("     ⏳ Servo is rotating... Students: Rotate your cube!");
+  delay(MOVE_TIME);  // Wait for rotation to complete
+
+  Serial.println("     🔄 Returning to home position (550)");
+
+  // Return to home position
+  pwm.setPWM(servoIndex, 0, SERVO_HOME);
+  delay(RETURN_DELAY);  // Wait after returning to home
+
+  Serial.println("     ✅ Rotation complete!");
+}
